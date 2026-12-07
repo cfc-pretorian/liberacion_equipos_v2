@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy"
+      content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src https://hooks.torq.io; base-uri 'none'; form-action 'none'">
+<title>Liberación de equipo</title>
+<style>
+body{margin:0;padding:40px 16px;background:#f4f7f9;font-family:'Segoe UI',Arial,sans-serif;text-align:center}
+.card{max-width:560px;margin:auto;background:#fff;padding:32px;border-radius:12px;box-shadow:0 4px 18px rgba(0,0,0,.08)}
+h2{color:#222;margin-top:0}
+p{color:#374151;font-size:15px;line-height:1.6}
+.btn{background:#ccc;color:#666;padding:14px 24px;border:none;border-radius:8px;font-weight:bold;font-size:15px;cursor:not-allowed}
+.btn.active{background:#c62828;color:#fff;cursor:pointer}
+.ok{color:#2e7d32;font-weight:bold}
+.error{color:#c62828;font-weight:bold}
+label{font-size:15px}
+</style>
+</head>
+<body>
+<div class="card">
+  <h2>Liberación de equipo</h2>
+
+  <div id="form">
+    <p>Al confirmar, se solicitará quitar el aislamiento del equipo asociado a este enlace.
+       El enlace es personal, de un solo uso y vence 45 minutos después del bloqueo.</p>
+    <p>
+      <input type="checkbox" id="check">
+      <label for="check">Confirmo que soy el usuario del equipo y solicito su liberación</label>
+    </p>
+    <button id="btn" class="btn" disabled>Solicitar liberación</button>
+  </div>
+
+  <p id="status"></p>
+</div>
+
+<script>
+
+
+const WEBHOOK_URL = "https://hooks.torq.io/v2/webhooks/873949e9-571e-43ad-8494-1ea249aa60c9";
+
+const token = new URLSearchParams(window.location.search).get("t") || "";
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+const form = document.getElementById("form");
+const check = document.getElementById("check");
+const btn = document.getElementById("btn");
+const status = document.getElementById("status");
+
+function show(msg, cls){
+  status.textContent = msg;          // textContent: nunca se interpreta como HTML
+  status.className = cls;
+}
+
+if (!UUID_RE.test(token)) {
+  form.style.display = "none";
+  show("Enlace inválido. Contacta al SOC para liberar tu equipo.", "error");
+} else {
+  check.addEventListener("change", () => {
+    btn.disabled = !check.checked;
+    btn.classList.toggle("active", check.checked);
+  });
+
+  btn.addEventListener("click", async () => {
+    btn.disabled = true;
+    check.disabled = true;
+    try {
+      // POST "simple" (sin cuerpo ni headers propios) para no depender de CORS.
+      // Solo viaja el token; Torq decide todo lo demás con la tabla.
+      await fetch(WEBHOOK_URL + "?t=" + encodeURIComponent(token), {
+        method: "POST",
+        mode: "no-cors",
+        cache: "no-store"
+      });
+      form.style.display = "none";
+      show("Solicitud enviada. Recibirás un correo con el resultado en unos minutos. " +
+           "Si el enlace ya fue usado o venció, la solicitud será rechazada.", "ok");
+    } catch (e) {
+      btn.disabled = false;
+      check.disabled = false;
+      show("No se pudo enviar la solicitud. Inténtalo de nuevo o contacta al SOC.", "error");
+    }
+  });
+}
+</script>
+</body>
+</html>
