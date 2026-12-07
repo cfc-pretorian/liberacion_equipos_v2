@@ -67,10 +67,9 @@ if (!UUID_RE.test(token)) {
     btn.disabled = true;
     check.disabled = true;
     try {
-      // POST "simple" (sin cuerpo ni headers propios) para no depender de CORS.
-      // Solo viaja el token; Torq decide todo lo demás con la tabla.
+
       await fetch(WEBHOOK_URL + "?t=" + encodeURIComponent(token), {
-        method: "POST",
+        method: "GET",
         mode: "no-cors",
         cache: "no-store"
       });
